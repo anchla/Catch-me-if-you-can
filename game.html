@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Catch Me If You Can</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: 'Segoe UI', monospace;
+      color: #eee;
+      user-select: none;
+    }
+
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #e94560;
+      margin-bottom: 10px;
+      text-shadow: 0 0 12px #e9456099;
+    }
+
+    #scoreboard {
+      display: flex;
+      gap: 40px;
+      margin-bottom: 12px;
+      font-size: 1.1rem;
+      color: #aad4f5;
+    }
+
+    #scoreboard span {
+      background: #0f3460;
+      padding: 4px 16px;
+      border-radius: 6px;
+      border: 1px solid #53d8fb44;
+    }
+
+    canvas {
+      border: 2px solid #e94560;
+      background: #16213e;
+      border-radius: 4px;
+      box-shadow: 0 0 24px #e9456044;
+    }
+
+    #hint {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #555;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Catch Me If You Can</h1>
+
+  <div id="scoreboard">
+    <span>Score: <strong id="scoreVal">0</strong></span>
+    <span>Best:  <strong id="bestVal">0</strong></span>
+  </div>
+
+  <canvas id="canvas" width="620" height="420"></canvas>
+  <p id="hint">Use arrow keys to move &mdash; catch the red circle!</p>
+
+  <script>
+    const canvas   = document.getElementById('canvas');
+    const ctx      = canvas.getContext('2d');
+    const scoreEl  = document.getElementById('scoreVal');
+    const bestEl   = document.getElementById('bestVal');
+
+    const SQUARE_SIZE   = 30;
+    const CIRCLE_RADIUS = 15;
+    const SPEED         = 4;
+
+    let score = 0;
+    let best  = 0;
+    const keys = {};
+
+    const player = { x: 50, y: 50 };
+    let circle = spawnCircle();
+
+    // ── helpers ──────────────────────────────────────────────────
+
+    function spawnCircle() {
+      // keep the new circle away from the player
+      let c;
+      do {
+        c = {
+          x: CIRCLE_RADIUS + Math.random() * (canvas.width  - CIRCLE_RADIUS * 2),
+          y: CIRCLE_RADIUS + Math.random() * (canvas.height - CIRCLE_RADIUS * 2),
+        };
+      } while (distToPlayer(c) < 120);
+      return c;
+    }
+
+    function distToPlayer(c) {
+      const cx = player.x + SQUARE_SIZE / 2;
+      const cy = player.y + SQUARE_SIZE / 2;
+      return Math.hypot(cx - c.x, cy - c.y);
+    }
+
+    function isTouching() {
+      return distToPlayer(circle) < CIRCLE_RADIUS + SQUARE_SIZE / 2;
+    }
+
+    // ── game loop ─────────────────────────────────────────────────
+
+    function update() {
+      if (keys['ArrowLeft'])  player.x -= SPEED;
+      if (keys['ArrowRight']) player.x += SPEED;
+      if (keys['ArrowUp'])    player.y -= SPEED;
+      if (keys['ArrowDown'])  player.y += SPEED;
+
+      player.x = Math.max(0, Math.min(canvas.width  - SQUARE_SIZE, player.x));
+      player.y = Math.max(0, Math.min(canvas.height - SQUARE_SIZE, player.y));
+
+      if (isTouching()) {
+        score++;
+        if (score > best) { best = score; bestEl.textContent = best; }
+        scoreEl.textContent = score;
+        circle = spawnCircle();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Target circle
+      ctx.beginPath();
+      ctx.arc(circle.x, circle.y, CIRCLE_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = '#e94560';
+      ctx.shadowColor = '#e94560';
+      ctx.shadowBlur  = 12;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Player square
+      ctx.fillStyle = '#0f3460';
+      ctx.fillRect(player.x, player.y, SQUARE_SIZE, SQUARE_SIZE);
+      ctx.strokeStyle = '#53d8fb';
+      ctx.shadowColor  = '#53d8fb';
+      ctx.shadowBlur   = 8;
+      ctx.lineWidth    = 2;
+      ctx.strokeRect(player.x, player.y, SQUARE_SIZE, SQUARE_SIZE);
+      ctx.shadowBlur = 0;
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // ── input ─────────────────────────────────────────────────────
+
+    document.addEventListener('keydown', e => {
+      keys[e.key] = true;
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+    });
+    document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+    loop();
+  </script>
+</body>
+</html>
